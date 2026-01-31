@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nanoparticle Toxicity Prediction</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔬 Nanoparticle Toxicity Prediction</h1>
+            <p>Enter nanoparticle properties to predict toxicity classification</p>
+        </header>
+
+        <div class="main-content">
+            <form id="predictionForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="nps">Nanoparticle Type (NPs)</label>
+                        <select id="nps" name="nps" required>
+                            <option value="">Select Type</option>
+                            <option value="Ag">Ag (Silver)</option>
+                            <option value="Au">Au (Gold)</option>
+                            <option value="TiO2">TiO2 (Titanium Dioxide)</option>
+                            <option value="ZnO">ZnO (Zinc Oxide)</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="coresize">Core Size (nm)</label>
+                        <input type="number" id="coresize" name="coresize" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="hydrosize">Hydrodynamic Size (nm)</label>
+                        <input type="number" id="hydrosize" name="hydrosize" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="surfcharge">Surface Charge (mV)</label>
+                        <input type="number" id="surfcharge" name="surfcharge" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="surfarea">Surface Area (m²/g)</label>
+                        <input type="number" id="surfarea" name="surfarea" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="ec">EC (μS/cm)</label>
+                        <input type="number" id="ec" name="ec" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="expotime">Exposure Time (h)</label>
+                        <input type="number" id="expotime" name="expotime" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="dosage">Dosage (μg/mL)</label>
+                        <input type="number" id="dosage" name="dosage" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="e">E Value</label>
+                        <input type="number" id="e" name="e" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="noxygen">Number of Oxygen Atoms</label>
+                        <input type="number" id="noxygen" name="noxygen" step="1" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-predict">
+                    Predict Toxicity
+                </button>
+            </form>
+
+            <div id="resultContainer" class="result-container hidden">
+                <div id="resultCard" class="result-card">
+                    <h2 id="resultTitle"></h2>
+                    <p id="resultMessage"></p>
+                </div>
+            </div>
+
+            <div id="errorContainer" class="error-container hidden">
+                <div class="error-card">
+                    <h3>⚠️ Error</h3>
+                    <p id="errorMessage"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('predictionForm');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultCard = document.getElementById('resultCard');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultMessage = document.getElementById('resultMessage');
+        const errorContainer = document.getElementById('errorContainer');
+        const errorMessage = document.getElementById('errorMessage');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Hide previous results
+            resultContainer.classList.add('hidden');
+            errorContainer.classList.add('hidden');
+
+            // Collect form data
+            const formData = {
+                nps: document.getElementById('nps').value,
+                coresize: document.getElementById('coresize').value,
+                hydrosize: document.getElementById('hydrosize').value,
+                surfcharge: document.getElementById('surfcharge').value,
+                surfarea: document.getElementById('surfarea').value,
+                ec: document.getElementById('ec').value,
+                expotime: document.getElementById('expotime').value,
+                dosage: document.getElementById('dosage').value,
+                e: document.getElementById('e').value,
+                noxygen: document.getElementById('noxygen').value
+            };
+
+            try {
+                // Send prediction request
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Display result
+                    const prediction = data.prediction;
+                    
+                    if (prediction === 'Toxic') {
+                        resultCard.className = 'result-card toxic';
+                        resultTitle.textContent = '⚠️ Toxic';
+                        resultMessage.textContent = 'The nanoparticle is predicted to be TOXIC based on the provided properties.';
+                    } else if (prediction === 'NonToxic') {
+                        resultCard.className = 'result-card nontoxic';
+                        resultTitle.textContent = '✓ Non-Toxic';
+                        resultMessage.textContent = 'The nanoparticle is predicted to be NON-TOXIC based on the provided properties.';
+                    } else {
+                        resultCard.className = 'result-card';
+                        resultTitle.textContent = 'Result';
+                        resultMessage.textContent = `Prediction: ${prediction}`;
+                    }
+
+                    resultContainer.classList.remove('hidden');
+                } else {
+                    // Display error
+                    errorMessage.textContent = data.error || 'An error occurred during prediction.';
+                    errorContainer.classList.remove('hidden');
+                }
+            } catch (error) {
+                // Display network error
+                errorMessage.textContent = 'Network error: ' + error.message;
+                errorContainer.classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>
